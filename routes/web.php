@@ -9,8 +9,12 @@ use App\Http\Controllers\Invoice\InvoiceController;
 use App\Http\Controllers\Invoice\InvoiceLookupController;
 use App\Http\Controllers\Invoice\InvoicePaymentController;
 use App\Http\Controllers\PosController;
-use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\Purchase\PurchaseController;
+use App\Http\Controllers\Purchase\PurchaseLookupController;
+use App\Http\Controllers\Purchase\PurchasePaymentController;
+use App\Http\Controllers\Purchase\PurchasePrintController;
 use App\Http\Middleware\EnsureUserHasInvoiceAccess;
+use App\Http\Middleware\EnsureUserHasPurchaseAccess;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -51,8 +55,38 @@ Route::middleware('auth')->group(function () {
         Route::get('/pos/print-thermal', [PosController::class, 'printThermal'])->name('pos.print');
     });
 
+    Route::middleware(EnsureUserHasPurchaseAccess::class)->group(
+        function () {
+            Route::get('/purchase', [PurchaseController::class, 'index'])->name('purchase');
+            Route::get('/purchase/new', [PurchaseController::class, 'create'])->name('purchase.new');
+            Route::post('/purchase', [PurchaseController::class, 'store'])->name('purchase.store');
+
+            Route::get('/purchase/make-payment', [PurchasePaymentController::class, 'create'])->name('purchase.make-payment');
+            Route::post('/purchase/make-payment', [PurchasePaymentController::class, 'store'])->name('purchase.make-payment.store');
+
+            Route::get('/purchase/lookup/suppliers', [PurchaseLookupController::class, 'suppliers'])->name('purchase.lookup.suppliers');
+            Route::get('/purchase/lookup/products', [PurchaseLookupController::class, 'products'])->name('purchase.lookup.products');
+
+            Route::get('/purchase/{order_id}/edit', [PurchaseController::class, 'edit'])
+                ->where('order_id', '.*')->name('purchase.edit');
+            Route::put('/purchase/{order_id}', [PurchaseController::class, 'update'])
+                ->where('order_id', '.*')->name('purchase.update');
+            Route::delete('/purchase/{order_id}', [PurchaseController::class, 'destroy'])
+                ->where('order_id', '.*')->name('purchase.destroy');
+
+            Route::get('/purchase/{order_id}/print', [PurchasePrintController::class, 'print'])
+                ->where('order_id', '.*')->name('purchase.print');
+            Route::get('/purchase/{order_id}/delivery-note', [PurchasePrintController::class, 'deliveryNote'])
+                ->where('order_id', '.*')->name('purchase.delivery-note');
+            Route::post('/purchase/{order_id}/email', [PurchasePrintController::class, 'sendEmail'])
+                ->where('order_id', '.*')->name('purchase.email');
+
+            Route::get('/purchase/{order_id}', [PurchaseController::class, 'show'])
+                ->where('order_id', '.*')->name('purchase.show');
+        }
+    );
 
 
-    Route::get('/purchase', [PurchaseController::class, 'index'])->name('purchase');
+
     Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses');
 });

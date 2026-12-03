@@ -4,6 +4,7 @@ namespace App\Services;
 use App\Models\Catalog\Product;
 use App\Models\Catalog\ProductDetail;
 use App\Models\Catalog\ProductStock;
+use Illuminate\Support\Facades\DB;
 
 class StockService
 {
@@ -271,6 +272,46 @@ class StockService
                 'updated_by' => $updateBy,
             ]);
         }
+    }
+
+    public function creditStock(
+        string $orderId,
+        int $productId,
+        int $warehouseId,
+        int $storeId,
+        float $qty,
+        string $date,
+        string $state = 'purchase',
+        string $updatedBy = 'system'
+    ): void {
+        $recorded = $this->getRecordedStock($date, $productId, $warehouseId, $storeId);
+        $now = now('Asia/Jakarta');
+
+        ProductStock::create([
+            'order_id' => $orderId,
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'store_id' => $storeId,
+            'credit' => (int) round($qty),
+            'debit' => 0,
+            'balance' => (int) round($recorded + $qty),
+            'date' => $date,
+            'calculated' => 'Y',
+            'state' => $state,
+            'created_date' => $now,
+            'updated_date' => $now,
+            'updated_by' => $updatedBy,
+        ]);
+    }
+
+    public function adjustStock(string $date, int $productId, int $warehouseId, int $storeId = 0): void
+    {
+        DB::statement('CALL AdjustStock(?,?,?,?)', [
+            $date,
+            $productId,
+            $warehouseId,
+            $storeId,
+        ]);
     }
 
     protected function recordSaleMutation(string $orderId, int $productId, int $warehouseId, int $storeId, float $debit, float $balance, string $date, string $updateBy): void

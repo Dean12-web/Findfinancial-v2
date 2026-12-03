@@ -2,6 +2,7 @@
 
 namespace App\Models\Transaction;
 
+use App\Models\Contact\Contact;
 use App\Models\Contact\Customer;
 use App\Models\Organization\Store;
 use App\Models\Organization\Warehouse;
@@ -98,6 +99,25 @@ class ViewStoreOrder extends Model
                     $s->where('store_name', 'LIKE', "%{$keyword}%");
                 });
         });
+    }
+
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Contact::class, 'supplier_id', 'id');
+    }
+
+    /**
+     * Scope Multi-tenant khusus pembelian (Purchase)
+     */
+    public function scopeBuyerFilter(Builder $query, $user): Builder
+    {
+        if (in_array($user->role_user, ['adminbranch', 'cashier'], true)) {
+            return $query->where('view_store_order.store_id', $user->store_id)->where('view_store_order.role_store', 'buyer');
+        }
+
+        $userProjectId = (int) ($user->project_id ?: ($user->store?->project_id ?? 0));
+
+        return $query->where('view_store_order.project_id', $userProjectId)->where('view_store_order.role_project', 'buyer');
     }
 
     public function save(array $options = []): bool
