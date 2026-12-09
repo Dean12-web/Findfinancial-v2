@@ -13,6 +13,7 @@ use App\Http\Controllers\Purchase\PurchaseController;
 use App\Http\Controllers\Purchase\PurchaseLookupController;
 use App\Http\Controllers\Purchase\PurchasePaymentController;
 use App\Http\Controllers\Purchase\PurchasePrintController;
+use App\Http\Middleware\EnsureUserHasExpenseAccess;
 use App\Http\Middleware\EnsureUserHasInvoiceAccess;
 use App\Http\Middleware\EnsureUserHasPurchaseAccess;
 use Illuminate\Support\Facades\Route;
@@ -88,5 +89,13 @@ Route::middleware('auth')->group(function () {
 
 
 
-    Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses');
+    Route::middleware(EnsureUserHasExpenseAccess::class)->group(function () {
+        Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses');
+        Route::get('/expenses/new', [ExpenseController::class, 'create'])->name('expenses.new');
+        Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+        Route::get('/expenses/{order_id}', [ExpenseController::class, 'show'])
+            ->where('order_id', '.*')->name('expenses.show');
+        Route::delete('/expenses/{order_id}', [ExpenseController::class, 'destroy'])
+            ->where('order_id', '.*')->name('expenses.destroy');
+    });
 });
