@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Invoice;
 
 use App\Http\Controllers\Controller;
+use App\Models\Transaction\StoreOrder;
 use App\Models\Transaction\StoreOrderPayment;
 use App\Services\BalanceService;
 use Illuminate\Http\RedirectResponse;
@@ -31,14 +32,47 @@ class InvoicePaymentController extends Controller
             }
         }
 
-        // 3. Eksekusi penghapusan & rekonsiliasi saldo kas/bank
+        // 3. Eksekusi penghapusan, sinkronisasi kas/deposit, & perbarui status faktur
         DB::transaction(function () use ($payment, $balanceService) {
-            $bankId = $payment->id_bank_destination ?: $payment->id_bank;
+            $bankId = (int) ($payment->id_bank_destination ?: $payment->id_bank);
+            $storeOrderId = (string) $payment->store_order_id;
+            $amount = (int) $payment->amount;
+            $order = StoreOrder::query()->where('order_id', $storeOrderId)->lockForUpdate()->first();
 
             $payment->delete();
 
-            if ($bankId) {
-                $balanceService->syncBankBalance((int) $bankId);
+            if ($bankId > 0) {
+                DB::table('tb_cash_transaction')
+                    ->where('order_id', $storeOrderId)
+                    ->where('id_bank', $bankId)
+                    ->where('credit', $amount)
+                    ->limit(1)
+                    ->delete();
+
+                $balanceService->syncBankBalance($bankId);
+            } elseif ($order && (int) $order->customer_id > 0) {
+                DB::table('tb_deposit_transaction')
+                    ->where('order_id', $storeOrderId)
+                    ->where('id_user', (int) $order->customer_id)
+                    ->where('debit', $amount)
+                    ->limit(1)
+                    ->delete();
+
+                $balanceService->syncCustomerDeposit((int) $order->customer_id);
+            }
+
+            if ($order) {
+                $remainingPaid = (int) StoreOrderPayment::query()
+                    ->where('store_order_id', $storeOrderId)
+                    ->where('status', 'approved')
+                    ->sum('amount');
+
+                if ($remainingPaid < (int) $order->total_amount) {
+                    $today = now('Asia/Jakarta')->toDateString();
+                    $dueDate = $order->billing_due_date ? $order->billing_due_date->toDateString() : null;
+                    $newStatus = ($dueDate && $dueDate < $today) ? 'OVERDUE' : 'OPEN';
+                    $order->update(['status' => $newStatus]);
+                }
             }
         });
 

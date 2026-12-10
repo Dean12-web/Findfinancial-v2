@@ -37,12 +37,24 @@ class PurchaseService
 
             $calc = $this->recalculateOrder($data);
 
-            $bank = Bank::query()->activeAccounts()->lockForUpdate()->find($data['bank_id']);
+            $bank = Bank::query()
+                ->activeAccounts()
+                ->when(
+                    $user->store_id !== null && (int) $user->store_id > 0,
+                    fn($q) => $q->where('store_id', (int) $user->store_id),
+                    fn($q) => $q->where('project_id', $userProjectId)
+                )
+                ->lockForUpdate()
+                ->find($data['bank_id']);
+
             if (!$bank) {
                 throw ValidationException::withMessages(['bank_id' => 'Tentukan Sumber Dana yang valid.']);
             }
 
             $paid = min($calc['total_amount'], (int) $data['paid']);
+            if ($paid > 0 && (int) $bank->balance < $paid) {
+                throw ValidationException::withMessages(['bank_id' => 'Saldo sumber dana tidak mencukupi untuk melakukan pembayaran.']);
+            }
             $sisa = max(0, $calc['total_amount'] - $paid);
 
             StoreOrder::create([

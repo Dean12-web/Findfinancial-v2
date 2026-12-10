@@ -47,6 +47,13 @@ const hasActiveFilters = computed(() => {
     return Boolean(search.value || startDate.value || endDate.value);
 });
 
+const escapeHtml = (str) => String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 const formatRupiah = (val) => {
     return new Intl.NumberFormat('id-ID', {
         style: 'currency',
@@ -109,7 +116,7 @@ const confirmDelete = async (item) => {
     const theme = getSwalTheme();
     const result = await Swal.fire({
         title: 'Hapus Biaya Operasional?',
-        html: `Transaksi <strong style="color: #ff5500;">${item.order_id}</strong> sebesar <strong>${formatRupiah(item.total_amount)}</strong> akan dihapus dan saldo sumber dana akan disinkronkan ulang.`,
+        html: `Transaksi <strong style="color: #ff5500;">${escapeHtml(item.order_id)}</strong> sebesar <strong>${formatRupiah(item.total_amount)}</strong> akan dihapus dan saldo sumber dana akan disinkronkan ulang.`,
         icon: 'warning',
         showCancelButton: true,
         confirmButtonText: 'Ya, Hapus',

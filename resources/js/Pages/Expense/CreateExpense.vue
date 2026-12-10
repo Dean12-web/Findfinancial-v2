@@ -46,6 +46,13 @@ const form = useForm({
 const tagInput = ref('');
 const selectedTags = ref([]);
 
+const escapeHtml = (str) => String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 const formatRupiah = (val) => {
     return new Intl.NumberFormat('id-ID', {
         style: 'currency',
@@ -155,7 +162,7 @@ const submitExpense = async () => {
             <div style="text-align: left; font-size: 13px; line-height: 1.6; padding: 4px 8px;">
                 <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
                     <span style="opacity: 0.7;">Sumber Dana:</span>
-                    <strong>${selectedBank.value?.name || '-'}</strong>
+                    <strong>${escapeHtml(selectedBank.value?.name || '-')}</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
                     <span style="opacity: 0.7;">Tanggal:</span>

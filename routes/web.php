@@ -41,10 +41,14 @@ Route::middleware('auth')->group(function () {
         Route::get('/invoice/lookup/buyers', [InvoiceLookupController::class, 'buyers'])->name('invoice.lookup.buyers');
         Route::get('/invoice/lookup/products', [InvoiceLookupController::class, 'products'])->name('invoice.lookup.products');
 
-        Route::get('/invoice/{order_id}', [InvoiceController::class, 'show'])->name('invoice.show');
-        Route::get('/invoice/{order_id}/print', [InvoiceController::class, 'print'])->name('invoice.print');
-        Route::get('/invoice/{order_id}/delivery-note', [InvoiceController::class, 'deliveryNote'])->name('invoice.delivery-note');
-        Route::delete('/invoice/{order_id}', [InvoiceController::class, 'destroy'])->name('invoice.destroy');
+        Route::get('/invoice/{order_id}/print', [InvoiceController::class, 'print'])
+            ->where('order_id', '.*')->name('invoice.print');
+        Route::get('/invoice/{order_id}/delivery-note', [InvoiceController::class, 'deliveryNote'])
+            ->where('order_id', '.*')->name('invoice.delivery-note');
+        Route::get('/invoice/{order_id}', [InvoiceController::class, 'show'])
+            ->where('order_id', '.*')->name('invoice.show');
+        Route::delete('/invoice/{order_id}', [InvoiceController::class, 'destroy'])
+            ->where('order_id', '.*')->name('invoice.destroy');
         Route::delete('/invoice-payments/{payment}', [InvoicePaymentController::class, 'destroy'])->name('invoice.payment.destroy');
 
 
