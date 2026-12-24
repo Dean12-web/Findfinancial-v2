@@ -3,7 +3,7 @@
 namespace App\Models\Contact;
 
 use App\Models\Accounting\Bank;
-use App\Models\Customer;
+use App\Models\Contact\Customer;
 use App\Models\Organization\Project;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;

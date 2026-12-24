@@ -3,6 +3,9 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\Finance\BankController;
+use App\Http\Controllers\Finance\BankTransferController;
+use App\Http\Controllers\Finance\ReportController;
 use App\Http\Controllers\Invoice\AcceptPaymentController;
 use App\Http\Controllers\Invoice\FormatTransactionController;
 use App\Http\Controllers\Invoice\InvoiceController;
@@ -13,6 +16,7 @@ use App\Http\Controllers\Purchase\PurchaseController;
 use App\Http\Controllers\Purchase\PurchaseLookupController;
 use App\Http\Controllers\Purchase\PurchasePaymentController;
 use App\Http\Controllers\Purchase\PurchasePrintController;
+use App\Http\Middleware\EnsureUserHasBankAccess;
 use App\Http\Middleware\EnsureUserHasExpenseAccess;
 use App\Http\Middleware\EnsureUserHasInvoiceAccess;
 use App\Http\Middleware\EnsureUserHasPurchaseAccess;
@@ -28,6 +32,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
+    // Keuangan 
+    Route::middleware(EnsureUserHasBankAccess::class)->group(function () {
+        Route::get('/bank', [BankController::class, 'index'])->name('bank');
+        Route::get('/bank-transfer', [BankTransferController::class, 'index'])->name('bank-transfer');
+        Route::get('/report-admin', [ReportController::class, 'index'])->name('report.admin');
+        Route::get('/income-statement', [ReportController::class, 'incomeStatement'])->name('report.income-statement');
+    });
     // Penjualan
     Route::middleware(EnsureUserHasInvoiceAccess::class)->group(function () {
         Route::get('/invoice', [InvoiceController::class, 'index'])->name('invoice');
